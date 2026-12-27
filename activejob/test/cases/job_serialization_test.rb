@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "helper"
+require "jobs/encoded_arguments_job"
 require "jobs/gid_job"
 require "jobs/hello_job"
 require "models/person"
@@ -119,6 +120,34 @@ class JobSerializationTest < ActiveSupport::TestCase
     payload = JSON.dump(h2.serialize)
     h3 = HelloJob.deserialize(JSON.load(payload))
     assert_equal h2.serialize, h3.serialize
+  end
+
+  test "serialize_arguments can be overridden to change how arguments are stored" do
+    payload = EncodedArgumentsJob.new(@person, notify: true).serialize
+
+    assert_equal [ActiveJob::Arguments.serialize([@person, ActiveJob::Arguments::KeywordArguments[notify: true]]).to_json], payload["arguments"]
+  end
+
+  test "deserialize_arguments can be overridden to read arguments stored by serialize_arguments" do
+    payload = JSON.load(JSON.dump(EncodedArgumentsJob.new(@person, notify: true).serialize))
+
+    EncodedArgumentsJob.deserialize(payload).perform_now
+
+    assert_equal ["before_perform", [[@person], { notify: true }]], JobBuffer.values
+  end
+
+  test "serialize returns the stored arguments when they haven't been deserialized" do
+    payload = EncodedArgumentsJob.new(@person).serialize
+
+    assert_equal payload["arguments"], EncodedArgumentsJob.deserialize(payload).serialize["arguments"]
+  end
+
+  test "an error raised by deserialize_arguments is handled before the perform callbacks run" do
+    payload = EncodedArgumentsJob.new(@person).serialize.merge("arguments" => ["not JSON"])
+
+    EncodedArgumentsJob.deserialize(payload).perform_now
+
+    assert_equal ["Discarded: can't decode the arguments"], JobBuffer.values
   end
 
   test "deserialize raises a specific exception on unknown `job_class`" do

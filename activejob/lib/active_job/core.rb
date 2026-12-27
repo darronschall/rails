@@ -209,12 +209,39 @@ module ActiveJob
         end
       end
 
-      def serialize_arguments(arguments)
+      # Returns the Array that `serialize` stores under `"arguments"`. Its values
+      # must be valid in JSON.
+      #
+      # To change how a job stores its arguments, override this method and
+      # `deserialize_arguments` together. Call `super` to serialize the arguments.
+      #
+      # ```
+      # class EncryptedJob < ApplicationJob
+      #   private
+      #     def serialize_arguments(arguments)
+      #       [ encryptor.encrypt_and_sign(super) ]
+      #     end
+      #
+      #     def deserialize_arguments(serialized_arguments)
+      #       super(encryptor.decrypt_and_verify(serialized_arguments.first))
+      #     end
+      # end
+      # ```
+      #
+      # If a job comes back from the queue and hasn't deserialized its arguments
+      # yet, `serialize` doesn't call this method. It returns the arguments as
+      # they were stored.
+      def serialize_arguments(arguments) # :doc:
         Arguments.serialize(arguments)
       end
 
-      def deserialize_arguments(serialized_args)
-        Arguments.deserialize(serialized_args)
+      # Returns the job's arguments. Receives the Array that
+      # `serialize_arguments` returned.
+      #
+      # `perform_now` calls this method before the `perform` callbacks run.
+      # `rescue_from`, `retry_on`, and `discard_on` handle an error that it raises.
+      def deserialize_arguments(serialized_arguments) # :doc:
+        Arguments.deserialize(serialized_arguments)
       end
 
       def arguments_serialized?

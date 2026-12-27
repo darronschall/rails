@@ -835,7 +835,7 @@ module ActiveJob
           next false unless job_matches?(candidate, metadata)
 
           if deferred.key?(:args) && candidate[:args]
-            candidate[:args] = ActiveJob::Arguments.deserialize(candidate[:args])
+            candidate[:args] = instantiate_job(enqueued_job).arguments
           end
           job_matches?(candidate, deferred)
         end

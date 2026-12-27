@@ -1,3 +1,13 @@
+*   Document `serialize_arguments` and `deserialize_arguments` as methods a job can override.
+
+    Override both to change how a job stores its arguments in the queue, for
+    example to encrypt or compress them. The methods stay private.
+
+    `assert_enqueued_with` and `assert_performed_with` now load the arguments
+    through the job, so they work with a job that overrides these methods.
+
+    *Darron Schall*
+
 *   Restore the order of symbol keys when deserializing a Hash job argument.
 
     Queue backends that keep job arguments in a PostgreSQL `jsonb` column, like

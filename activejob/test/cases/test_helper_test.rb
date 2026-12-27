@@ -5,6 +5,7 @@ require "active_support/core_ext/time"
 require "active_support/core_ext/date"
 require "active_support/concern"
 require "zeitwerk"
+require "jobs/encoded_arguments_job"
 require "jobs/hello_job"
 require "jobs/logging_job"
 require "jobs/nested_job"
@@ -781,6 +782,12 @@ class EnqueuedJobsTest < ActiveJob::TestCase
 
       assert_match("No enqueued job found with #{{ job: HelloJob, args: [wilma] }}", error.message)
       assert_match(/Potential matches: {.*?HelloJob,.*\[#<Person.* @id="9">\].*?}/, error.message)
+    end
+
+    def test_assert_enqueued_with_matches_arguments_of_a_job_that_overrides_how_they_are_stored
+      assert_enqueued_with(job: EncodedArgumentsJob, args: [1, { notify: true }]) do
+        EncodedArgumentsJob.perform_later(1, notify: true)
+      end
     end
 
     def test_assert_enqueued_with_does_not_deserialize_arguments_of_jobs_of_other_classes
